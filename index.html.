@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6750e8">
+<title>Steve Notes</title>
+<style>
+:root{--bg:#f5f5fb;--panel:#fff;--text:#202033;--muted:#77788b;--line:#e8e8f0;--accent:#6750e8;--soft:#efedff;--shadow:0 8px 28px #24204a12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+body.dark{--bg:#151522;--panel:#202031;--text:#f4f3ff;--muted:#aaa9bd;--line:#36364b;--soft:#302b50;--shadow:0 8px 28px #0004}
+header{height:68px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 5%;position:sticky;top:0;z-index:3}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.5px}.brand span{color:var(--accent)}
+button{border:0;cursor:pointer;font:inherit}.icon{background:var(--soft);color:var(--accent);border-radius:12px;padding:10px 13px}
+.layout{max-width:1100px;margin:28px auto;padding:0 18px;display:grid;grid-template-columns:230px 1fr;gap:25px}
+aside,.editor,.note-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+aside{padding:18px;height:max-content}.navbtn{display:block;width:100%;text-align:left;padding:12px;border-radius:11px;background:transparent;color:var(--text);margin:4px 0}.navbtn.active,.navbtn:hover{background:var(--soft);color:var(--accent)}
+.count{float:right;color:var(--muted)}.side-title{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;margin:20px 10px 7px}
+main{min-width:0}.topline{display:flex;gap:12px;align-items:center;margin-bottom:18px}.search{flex:1;min-width:0;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);outline:none}.primary{background:var(--accent);color:white;padding:12px 17px;border-radius:12px;font-weight:650}.primary:hover{filter:brightness(1.08)}
+h1{font-size:25px;margin:0 0 17px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}
+.note-card{padding:17px;min-height:155px;cursor:pointer;transition:.15s;position:relative}.note-card:hover{transform:translateY(-2px);border-color:var(--accent)}.note-card h3{margin:0 25px 9px;font-size:16px;overflow-wrap:anywhere}.note-card p{color:var(--muted);margin:0;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;font-size:14px}.note-date{color:var(--muted);font-size:11px;margin-top:15px}.pin{position:absolute;top:14px;left:14px;color:var(--accent)}.empty{text-align:center;color:var(--muted);padding:55px 15px;grid-column:1/-1}
+.editor{padding:22px;display:none}.editor.show{display:block}.editor input{width:100%;font-size:24px;font-weight:750;border:0;outline:0;background:transparent;color:var(--text);margin:5px 0 15px}.editor textarea{width:100%;min-height:300px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);font:16px/1.7 system-ui}.toolbar{display:flex;gap:9px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line);padding-bottom:15px}.toolbar .spacer{flex:1}.secondary{padding:10px 13px;border-radius:10px;background:var(--soft);color:var(--accent)}.danger{color:#d44;background:#fff0f0}.status{color:var(--muted);font-size:12px;margin-left:auto}
+#listView.hidden{display:none}.editor-footer{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;margin-top:10px}
+@media(max-width:650px){.layout{display:block;margin:15px auto}.layout aside{display:flex;overflow:auto;gap:4px;padding:8px;margin-bottom:16px}.side-title{display:none}.navbtn{white-space:nowrap;width:auto;margin:0;padding:10px}.count{margin-left:7px}.grid{grid-template-columns:1fr 1fr;gap:10px}.note-card{padding:13px;min-height:145px}header{padding:0 17px}.editor{padding:16px}.editor textarea{min-height:55vh}}
+@media(max-width:390px){.grid{grid-template-columns:1fr}.topline{flex-wrap:wrap}.search{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header><div class="brand">✎ <span>Steve</span> Notes</div><button class="icon" id="themeBtn" title="Toggle dark mode">☾</button></header>
+<div class="layout">
+<aside>
+<div class="side-title">WORKSPACE</div>
+<button class="navbtn active" data-view="all">▤ All notes <span class="count" id="allCount">0</span></button>
+<button class="navbtn" data-view="pinned">📌 Pinned</button>
+<button class="navbtn" data-view="archived">▣ Archived</button>
+<div class="side-title">YOUR NOTES</div>
+<button class="navbtn" id="exportBtn">⇩ Export backup</button>
+<button class="navbtn" id="importBtn">⇧ Import backup</button><input id="importFile" type="file" accept="application/json" hidden>
+</aside>
+<main>
+<div id="listView">
+<div class="topline"><input class="search" id="search" placeholder="Search your notes..."><button class="primary" id="newBtn">＋ New note</button></div>
+<h1 id="heading">All notes</h1><div class="grid" id="notesGrid"></div>
+</div>
+<section class="editor" id="editor">
+<div class="toolbar"><button class="secondary" id="backBtn">← Back</button><span class="spacer"></span><button class="secondary" id="pinBtn">📌 Pin</button><button class="secondary" id="archiveBtn">Archive</button><button class="secondary danger" id="deleteBtn">Delete</button></div>
+<input id="noteTitle" placeholder="Untitled note" maxlength="120">
+<textarea id="noteBody" placeholder="Start writing your thoughts..."></textarea>
+<div class="editor-footer"><span id="wordCount">0 words</span><span class="status" id="saveStatus">Saved on this device</span></div>
+</section>
+</main>
+</div>
+<script>
+const KEY='steve_notes_v1';
+let notes=JSON.parse(localStorage.getItem(KEY)||'[]'), currentId=null, view='all', timer;
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem(KEY,JSON.stringify(notes));$('saveStatus').textContent='Saved on this device';render()}
+function dateText(d){return new Date(d).toLocaleString([], {month:'short',day:'numeric',year:'numeric'})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ $('allCount').textContent=notes.filter(n=>!n.archived).length;
+ const q=$('search').value.toLowerCase();
+ $('heading').textContent={all:'All notes',pinned:'Pinned notes',archived:'Archived notes'}[view];
+ let shown=notes.filter(n=>view==='archived'?n.archived:view==='pinned'?!n.archived&&n.pinned:!n.archived)
+ .filter(n=>(n.title+' '+n.body).toLowerCase().includes(q)).sort((a,b)=>(b.pinned-a.pinned)|| (b.updated-a.updated));
+ $('notesGrid').innerHTML=shown.length?shown.map(n=>`<article class="note-card" data-id="${n.id}"><span class="pin">${n.pinned?'📌':''}</span><h3>${esc(n.title||'Untitled note')}</h3><p>${esc(n.body||'No additional text')}</p><div class="note-date">${dateText(n.updated)}</div></article>`).join(''):'<div class="empty">No notes here yet.<br>Tap “New note” to create one.</div>';
+}
+function openEditor(id=null){
+ currentId=id;let n=notes.find(x=>x.id===id);
+ $('noteTitle').value=n?.title||'';$('noteBody').value=n?.body||'';
+ $('pinBtn').textContent=n?.pinned?'📌 Unpin':'📌 Pin';
+ $('archiveBtn').textContent=n?.archived?'Unarchive':'Archive';
+ $('listView').classList.add('hidden');$('editor').classList.add('show');wordCount();
+ $('noteTitle').focus();
+}
+function closeEditor(){clearTimeout(timer);$('editor').classList.remove('show');$('listView').classList.remove('hidden');currentId=null;render()}
+function saveCurrent(){
+ if(!currentId){currentId=Date.now().toString();notes.unshift({id:currentId,title:'',body:'',pinned:false,archived:false,created:Date.now(),updated:Date.now()})}
+ let n=notes.find(x=>x.id===currentId);n.title=$('noteTitle').value;n.body=$('noteBody').value;n.updated=Date.now();
+ localStorage.setItem(KEY,JSON.stringify(notes));$('saveStatus').textContent='Saved ✓';
+}
+function changed(){ $('saveStatus').textContent='Saving...';wordCount();clearTimeout(timer);timer=setTimeout(saveCurrent,350)}
+function wordCount(){let t=$('noteBody').value.trim();$('wordCount').textContent=(t?t.split(/\s+/).length:0)+' words · '+$('noteBody').value.length+' characters'}
+$('newBtn').onclick=()=>openEditor();$('backBtn').onclick=()=>{saveCurrent();closeEditor()};
+$('noteTitle').oninput=changed;$('noteBody').oninput=changed;
+$('notesGrid').onclick=e=>{let card=e.target.closest('[data-id]');if(card)openEditor(card.dataset.id)};
+document.querySelectorAll('.navbtn[data-view]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.navbtn[data-view]').forEach(x=>x.classList.remove('active'));b.classList.add('active');view=b.dataset.view;render()});
+$('search').oninput=render;
+$('pinBtn').onclick=()=>{if(!currentId)saveCurrent();let n=notes.find(x=>x.id===currentId);n.pinned=!n.pinned;$('pinBtn').textContent=n.pinned?'📌 Unpin':'📌 Pin';persist()};
+$('archiveBtn').onclick=()=>{if(!currentId)return;let n=notes.find(x=>x.id===currentId);n.archived=!n.archived;persist();closeEditor()};
+$('deleteBtn').onclick=()=>{if(!currentId)return;if(confirm('Delete this note permanently?')){notes=notes.filter(n=>n.id!==currentId);persist();closeEditor()}};
+$('themeBtn').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('steve_notes_dark',document.body.classList.contains('dark'))};
+if(localStorage.getItem('steve_notes_dark')==='true')document.body.classList.add('dark');
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='steve-notes-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());if(!Array.isArray(data))throw Error();if(confirm('Import notes? Existing notes with the same IDs will be replaced.')){let map=new Map(notes.map(n=>[n.id,n]));data.forEach(n=>map.set(n.id,n));notes=[...map.values()];persist();alert('Backup imported successfully.')}}catch{alert('That file is not a valid Steve Notes backup.')}e.target.value=''};
+render();
+</script>
+</body>
+</html>
